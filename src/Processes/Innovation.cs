@@ -35,6 +35,20 @@ namespace SOSIEL.Processes
         private static Logger _logger = LogHelper.GetLogger();
 
         /// <summary>
+        /// Finds decision option activated by the agent, or null if there is none.
+        /// The agent or the data set might not exist in the older iterations.
+        /// </summary>
+        private static DecisionOption FindActivated(
+            Dictionary<IAgent, AgentState> iteration, IAgent agent, IDataSet dataSet, DecisionOptionLayer layer)
+        {
+            AgentState state;
+            DecisionOptionHistory history;
+            return iteration.TryGetValue(agent, out state)
+                && state.DecisionOptionHistories.TryGetValue(dataSet, out history)
+                    ? history.Activated.FirstOrDefault(r => r.ParentLayer == layer) : null;
+        }
+
+        /// <summary>
         /// Executes agent innovation process for specific data set
         /// </summary>
         /// <param name="agent">The agent.</param>
@@ -60,16 +74,14 @@ namespace SOSIEL.Processes
             var priorIteration = currentIterationNode.Previous.Value;
 
             //gets prior period activated decision options
-            var history = priorIteration[agent].DecisionOptionHistories[dataSet];
-            var protDecisionOption = history.Activated.FirstOrDefault(r => r.ParentLayer == layer);
+            var protDecisionOption = FindActivated(priorIteration, agent, dataSet, layer);
 
             //if prior period decision option is do nothing then looking for any do something decision option
             var tempNode = currentIterationNode.Previous;
             while (protDecisionOption == null && tempNode.Previous != null)
             {
                 tempNode = tempNode.Previous;
-                history = tempNode.Value[agent].DecisionOptionHistories[dataSet];
-                protDecisionOption = history.Activated.SingleOrDefault(r => r.ParentLayer == layer);
+                protDecisionOption = FindActivated(tempNode.Value, agent, dataSet, layer);
             }
 
             //if activated DO is missed, then select random DO

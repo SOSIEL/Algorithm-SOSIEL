@@ -22,6 +22,18 @@ namespace SOSIEL.Processes
             }
         }
 
+        /// <summary>
+        /// Calculates how far from the focal value the goal value is expected to be.
+        /// Anticipated influence is a change of the goal value for cumulative goals,
+        /// and the goal value itself for all other goals.
+        /// </summary>
+        protected static double DistanceToFocalValue(
+            Goal goal, double anticipatedInfluence, double currentValue, double focalValue)
+        {
+            var expectedValue = goal.IsCumulative ? currentValue + anticipatedInfluence : anticipatedInfluence;
+            return Math.Abs(expectedValue - focalValue);
+        }
+
         protected abstract object EqualToOrAboveFocalValue(GoalState goalState, object customData);
         protected abstract object Maximize(GoalState goalState, object customData);
         protected abstract object Minimize(GoalState goalState, object customData);

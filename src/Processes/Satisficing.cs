@@ -57,6 +57,30 @@ namespace SOSIEL.Processes
         }
 
         /// <summary>
+        /// Checks if the connected agent is in the scope of a collective action.
+        /// An action without scope applies to all connected agents.
+        /// </summary>
+        private static bool IsInScope(IAgent agent, IAgent connectedAgent, string scope)
+        {
+            return scope == null
+                || (agent.ContainsVariable(scope)
+                    && connectedAgent.ContainsVariable(scope)
+                    && (bool)(connectedAgent[scope] == agent[scope]));
+        }
+
+        /// <summary>
+        /// Gets decision option history of the agent for the data set, or null if there is none.
+        /// </summary>
+        private static DecisionOptionHistory FindHistory(
+            Dictionary<IAgent, AgentState> iteration, IAgent agent, IDataSet dataSet)
+        {
+            AgentState state;
+            DecisionOptionHistory history;
+            return iteration.TryGetValue(agent, out state)
+                && state.DecisionOptionHistories.TryGetValue(dataSet, out history) ? history : null;
+        }
+
+        /// <summary>
         /// Shares collective action among same household agents
         /// </summary>
         /// <param name="currentAgent"></param>
@@ -67,10 +91,8 @@ namespace SOSIEL.Processes
                 _logger.Debug($"Satisficing.SignalingInterest: {currentAgent.Id}");
             var scope = decisionOption.Scope;
             var agents = new List<IAgent>();
-            var hasScope = currentAgent.ContainsVariable(scope);
             foreach (IAgent neighbor in currentAgent.ConnectedAgents.Where(
-                connectedAgent => scope == null || (hasScope && connectedAgent.ContainsVariable(scope)
-                                                      && connectedAgent[scope] == currentAgent[scope])))
+                connectedAgent => IsInScope(currentAgent, connectedAgent, scope)))
             {
                 if (!neighbor.AssignedDecisionOptions.Contains(decisionOption))
                 {
@@ -119,6 +141,19 @@ namespace SOSIEL.Processes
             var matchedDecisionOptions = decisionOptions.Except(decisionOptionHistory.Blocked)
                 .Where(h => h.IsMatch(agent)).ToArray();
 
+            // Remember influences of the considered decision options: they are needed in the next
+            // iteration, even if the agent acquired an option after the state was saved or loses it.
+            foreach (var decisionOption in matchedDecisionOptions)
+            {
+                Dictionary<Goal, double> influence;
+                if (!currentAgentState.AnticipatedInfluences.ContainsKey(decisionOption)
+                    && agent.AnticipationInfluence.TryGetValue(decisionOption, out influence))
+                {
+                    currentAgentState.AnticipatedInfluences.Add(
+                        decisionOption, new Dictionary<Goal, double>(influence));
+                }
+            }
+
             DecisionOption decisionOptionToActivate = null;
             switch (matchedDecisionOptions.Length)
             {
@@ -153,9 +188,9 @@ namespace SOSIEL.Processes
                 var signaledAgents = SignalingInterest(agent, decisionOptionToActivate);
                 foreach (var signaledAgent in signaledAgents)
                 {
-                    var agentHistory = currentIterationNode.Value[signaledAgent].DecisionOptionHistories[dataSet];
+                    var agentHistory = FindHistory(currentIterationNode.Value, signaledAgent, dataSet);
                     var layer = decisionOptionToActivate.ParentLayer;
-                    if (agentHistory.Activated.Any(h => h.ParentLayer == layer))
+                    if (agentHistory != null && agentHistory.Activated.Any(h => h.ParentLayer == layer))
                     {
                         // clear previous choices
                         agentHistory.Activated.RemoveAll(h => h.ParentLayer == layer);
@@ -197,9 +232,10 @@ namespace SOSIEL.Processes
                 var scope = selectedDecisionOption.Scope;
                 // counting agents which selected this decision option
                 int numberOfInvolvedAgents = agent.ConnectedAgents.Where(
-                    connected => scope == null || agent[scope] == connected[scope])
-                    .Count(a => currentIterationNode.Value[a].DecisionOptionHistories[dataSet]
-                    .Activated.Any(decisionOption => decisionOption == selectedDecisionOption));
+                    connected => IsInScope(agent, connected, scope))
+                    .Select(connected => FindHistory(currentIterationNode.Value, connected, dataSet))
+                    .Count(history => history != null
+                        && history.Activated.Any(decisionOption => decisionOption == selectedDecisionOption));
                 int requiredNumberOfParticipants = selectedDecisionOption.RequiredParticipants - 1;
                 // add decision option to blocked
                 if (numberOfInvolvedAgents < requiredNumberOfParticipants)
@@ -227,7 +263,8 @@ namespace SOSIEL.Processes
             if (data.MatchedDecisionOptions.Length > 1)
             {
                 selectedDecisionOptions = data.MatchedDecisionOptions.GroupBy(
-                    r => data.AnticipatedInfluence[r][goalState.Goal] - (goalState.FocalValue - goalState.Value))
+                    r => DistanceToFocalValue(goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
+                        goalState.Value, goalState.FocalValue))
                     .OrderBy(hg => hg.Key).First().ToArray();
             }
             return selectedDecisionOptions.ChooseRandomElement();
@@ -260,7 +297,8 @@ namespace SOSIEL.Processes
             if (data.MatchedDecisionOptions.Length > 1)
             {
                 selectedDecisionOptions = data.MatchedDecisionOptions.GroupBy(
-                    r => data.AnticipatedInfluence[r][goalState.Goal] - Math.Abs(goalState.FocalValue - goalState.Value))
+                    r => DistanceToFocalValue(goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
+                        goalState.Value, goalState.FocalValue))
                   .OrderBy(hg => hg.Key).First().ToArray();
             }
             return selectedDecisionOptions.ChooseRandomElement();

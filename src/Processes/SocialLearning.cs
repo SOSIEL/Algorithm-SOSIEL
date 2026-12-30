@@ -54,8 +54,16 @@ namespace SOSIEL.Processes
                     .SelectMany(rh => rh.Value.Activated).Where(r => r.ParentLayer == layer);
                 activatedDecisionOptions.ForEach(decisionOption =>
                 {
-                    if (agent.AssignedDecisionOptions.Contains(decisionOption) == false)
-                        agent.AssignNewDecisionOption(decisionOption, neighbour.AnticipationInfluence[decisionOption]);
+                    if (agent.AssignedDecisionOptions.Contains(decisionOption)) return;
+
+                    // the neighbour could have lost this decision option after it was activated,
+                    // in this case use the influence from the prior iteration
+                    Dictionary<Goal, double> influence;
+                    if (neighbour.AnticipationInfluence.TryGetValue(decisionOption, out influence)
+                        || priorIteration.AnticipatedInfluences.TryGetValue(decisionOption, out influence))
+                    {
+                        agent.AssignNewDecisionOption(decisionOption, influence);
+                    }
                 });
             });
         }
