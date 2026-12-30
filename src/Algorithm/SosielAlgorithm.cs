@@ -233,7 +233,10 @@ namespace SOSIEL.Algorithm
                             var agentState = currentIteration[agent];
                             agentState.RankedGoals = goalSelecting.SortByImportance(agent, agentState.GoalStates);
                             if (_processConfiguration.AnticipatoryLearningEnabled)
+                            {
                                 agentState.AnticipatedInfluences = agent.AnticipationInfluence;
+                                InfluenceLearning.RememberInitial(agent, agentState);
+                            }
                         }
                     }
                 }
@@ -382,27 +385,44 @@ namespace SOSIEL.Algorithm
                     if (_processConfiguration.DecisionOptionSelectionPart2Enabled && _currentIterationNumber > 1)
                     {
                         // 4th round: AS part II
-                        foreach (var agentGroup in agentGroups)
+                        // Participants can withdraw after they were counted, so agents with experience-based
+                        // cooperation check their collective actions again until nothing changes.
+                        var cooperativeAgents = orderedAgents.Where(
+                            a => a.Archetype.CognitiveSettings.ExperienceBasedCooperation).ToArray();
+                        var isRepeated = false;
+                        int numberOfBlocked;
+                        do
                         {
-                            foreach (var agent in agentGroup)
+                            numberOfBlocked = CountBlocked(currentIteration);
+                            foreach (var agentGroup in agentGroups)
                             {
-                                foreach (var dataSet in GetDataSets(agent, orderedDataSets, notDataSetOriented))
+                                foreach (var agent in agentGroup)
                                 {
-                                    foreach (var decisionOptionSet in agent.AssignedDecisionOptions
-                                        .GroupBy(r => r.ParentLayer.ParentMentalModel).OrderBy(g => g.Key.ModelId))
+                                    if (isRepeated
+                                        && !agent.Archetype.CognitiveSettings.ExperienceBasedCooperation) continue;
+
+                                    foreach (var dataSet in GetDataSets(agent, orderedDataSets, notDataSetOriented))
                                     {
-                                        foreach (var layer in decisionOptionSet.GroupBy(h => h.ParentLayer)
-                                            .OrderBy(g => g.Key.LayerId))
+                                        foreach (var decisionOptionSet in agent.AssignedDecisionOptions
+                                            .GroupBy(r => r.ParentLayer.ParentMentalModel).OrderBy(g => g.Key.ModelId))
                                         {
-                                            BeforeActionSelection(agent, dataSet);
-                                            // Action selection process part II
-                                            satisficing.ExecutePartII(1, agent, iterations.Last,
-                                                currentIteration[agent].RankedGoals, layer.ToArray(), dataSet);
+                                            foreach (var layer in decisionOptionSet.GroupBy(h => h.ParentLayer)
+                                                .OrderBy(g => g.Key.LayerId))
+                                            {
+                                                BeforeActionSelection(agent, dataSet);
+                                                // Action selection process part II
+                                                satisficing.ExecutePartII(1, agent, iterations.Last,
+                                                    currentIteration[agent].RankedGoals, layer.ToArray(), dataSet);
+                                            }
                                         }
                                     }
                                 }
                             }
+                            isRepeated = true;
                         }
+                        while (cooperativeAgents.Length > 0 && CountBlocked(currentIteration) > numberOfBlocked);
+
+                        cooperativeAgents.ForEach(a => Cooperation.UpdateReliability(a, currentIteration));
                     }
                 }
 
@@ -452,6 +472,11 @@ namespace SOSIEL.Algorithm
 
                 Maintenance();
             }
+        }
+
+        private static int CountBlocked(Dictionary<IAgent, AgentState> iteration)
+        {
+            return iteration.Values.Sum(state => state.DecisionOptionHistories.Values.Sum(h => h.Blocked.Count));
         }
 
         private IDataSet[] GetDataSets(IAgent agent, IDataSet[] orderedDataSets, IDataSet[] notDataSetOriented)

@@ -42,6 +42,16 @@ namespace SOSIEL.Entities
 
         public bool IsDataSetOriented { get; private set; }
 
+        /// <summary>
+        /// Decision options that the agent started with or has own results for. Used by gradual learning.
+        /// </summary>
+        internal HashSet<DecisionOption> TestedDecisionOptions { get; private set; }
+
+        /// <summary>
+        /// How reliably neighbors took part in collective actions. Neighbors who are not listed are fully reliable.
+        /// </summary>
+        internal Dictionary<IAgent, double> NeighborReliability { get; private set; }
+
         private AgentState()
         {
             GoalStates = new Dictionary<Goal, GoalState>();
@@ -49,6 +59,8 @@ namespace SOSIEL.Entities
             TakenActions = new Dictionary<IDataSet, List<TakenAction>>();
             RankedGoals = new Goal[0];
             _anticipatedInfluences = new Dictionary<DecisionOption, Dictionary<Goal, double>>();
+            TestedDecisionOptions = new HashSet<DecisionOption>();
+            NeighborReliability = new Dictionary<IAgent, double>();
         }
 
         /// <summary>
@@ -125,6 +137,9 @@ namespace SOSIEL.Entities
                 agentState.DecisionOptionHistories.Add(site, new DecisionOptionHistory());
             });
 
+            // tested decision options are updated in anticipatory learning
+            agentState.NeighborReliability = new Dictionary<IAgent, double>(NeighborReliability);
+
             return agentState;
         }
 
@@ -153,6 +168,8 @@ namespace SOSIEL.Entities
 
             copy.RankedGoals = (Goal[])RankedGoals.Clone();
             copy.AnticipatedInfluences = AnticipatedInfluences;
+            copy.TestedDecisionOptions = new HashSet<DecisionOption>(TestedDecisionOptions);
+            copy.NeighborReliability = new Dictionary<IAgent, double>(NeighborReliability);
             return copy;
         }
 

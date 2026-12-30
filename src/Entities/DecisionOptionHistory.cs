@@ -11,11 +11,23 @@ namespace SOSIEL.Entities
         public List<DecisionOption> Activated { get; private set; }
         public List<DecisionOption> Blocked { get; private set; }
 
+        /// <summary>
+        /// Collective actions that the agent selected, even if they were blocked later.
+        /// </summary>
+        internal List<DecisionOption> Attempted { get; private set; }
+
+        /// <summary>
+        /// Collective actions that the agent already decided to consider or not to consider.
+        /// </summary>
+        internal List<DecisionOption> Considered { get; private set; }
+
         public DecisionOptionHistory()
         {
             Matched = new List<DecisionOption>();
             Activated = new List<DecisionOption>();
             Blocked = new List<DecisionOption>();
+            Attempted = new List<DecisionOption>();
+            Considered = new List<DecisionOption>();
         }
 
         public DecisionOptionHistory(
@@ -31,7 +43,10 @@ namespace SOSIEL.Entities
 
         public DecisionOptionHistory CreateCopy()
         {
-            return new DecisionOptionHistory(Matched, Activated, Blocked);
+            var copy = new DecisionOptionHistory(Matched, Activated, Blocked);
+            copy.Attempted.AddRange(Attempted);
+            copy.Considered.AddRange(Considered);
+            return copy;
         }
     }
 }

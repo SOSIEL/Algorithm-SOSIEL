@@ -75,6 +75,17 @@ namespace SOSIEL.Processes
 
                 goalState.AnticipatedInfluenceValue = anticipatedInfluence;
 
+                var settings = agent.Archetype.CognitiveSettings;
+                if (settings.AcceptGoodEnough)
+                    OptionSelection.UpdateAspiration(goalState, settings.AspirationRate);
+
+                if (settings.ShareCredit || settings.InfluenceLearningRate != 1)
+                {
+                    InfluenceLearning.Update(agent, goal, anticipatedInfluence, previousIterationAgentState);
+                    SpecificLogic(goalState);
+                    continue;
+                }
+
                 //finds activated decision option for each site
                 var activatedInPriorIteration =
                     previousIterationAgentState.DecisionOptionHistories.SelectMany(rh => rh.Value.Activated);
@@ -90,6 +101,8 @@ namespace SOSIEL.Processes
 
                 SpecificLogic(goalState);
             }
+
+            InfluenceLearning.RememberTested(agent, currentIterationAgentState, previousIterationAgentState);
 
             //return SortByImportance(agent, currentIterationAgentState.GoalsState).ToArray();
         }

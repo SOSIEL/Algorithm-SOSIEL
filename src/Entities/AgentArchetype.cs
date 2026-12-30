@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 
 using NLog;
 
+using SOSIEL.Configuration;
 using SOSIEL.Exceptions;
 using SOSIEL.Helpers;
 
@@ -46,6 +47,11 @@ namespace SOSIEL.Entities
 
         public bool UseImportanceAdjusting { get; set; }
 
+        /// <summary>
+        /// Optional changes to how agents learn, decide and cooperate. All are off by default.
+        /// </summary>
+        public CognitiveSettings CognitiveSettings { get; set; }
+
         public AgentArchetype(string name)
         {
             Name = name;
@@ -53,6 +59,7 @@ namespace SOSIEL.Entities
             Goals = new List<Goal>();
             MentalModels = new Dictionary<string, MentalModelConfiguration>();
             DecisionOptions = new List<DecisionOption>();
+            CognitiveSettings = new CognitiveSettings();
             // Debugger.Launch();
         }
 

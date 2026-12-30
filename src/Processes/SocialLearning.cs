@@ -46,7 +46,11 @@ namespace SOSIEL.Processes
             if (_logger.IsDebugEnabled) 
                 _logger.Debug($"SocialLearning.ExecuteLearning: agent={agent.Id}");
             var priorIterationState = currentIterationNode.Previous.Value;
-            agent.ConnectedAgents.Randomize().ForEach(neighbour =>
+            var isSelective = agent.Archetype.CognitiveSettings.NeighborsConsulted > 0;
+            var neighbours = isSelective
+                ? NeighborSelection.Select(agent, currentIterationNode.Value)
+                : agent.ConnectedAgents.Randomize();
+            neighbours.ForEach(neighbour =>
             {
                 AgentState priorIteration;
                 if (!priorIterationState.TryGetValue(neighbour, out priorIteration)) return;
@@ -55,6 +59,8 @@ namespace SOSIEL.Processes
                 activatedDecisionOptions.ForEach(decisionOption =>
                 {
                     if (agent.AssignedDecisionOptions.Contains(decisionOption)) return;
+                    // the agent can have the same decision option under another number
+                    if (isSelective && agent.AssignedDecisionOptions.Any(o => o.HasSameContent(decisionOption))) return;
 
                     // the neighbour could have lost this decision option after it was activated,
                     // in this case use the influence from the prior iteration

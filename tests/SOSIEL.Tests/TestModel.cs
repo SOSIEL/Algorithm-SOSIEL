@@ -69,6 +69,13 @@ namespace SOSIEL.Tests
 
         protected override Dictionary<IAgent, AgentState> InitializeFirstIterationState() => _createState();
 
+        /// <summary>
+        /// Counts how often the agent selected the collective action in the last iteration but had to give it up.
+        /// </summary>
+        public int CountTried(IAgent agent, DecisionOption option) =>
+            iterations.Last.Value[agent].DecisionOptionHistories.Values.Count(
+                h => h.Attempted.Contains(option) && !h.Activated.Contains(option));
+
         protected override void PreIterationCalculations(int iteration) => BeforeIteration?.Invoke(iteration);
 
         protected override void PostIterationStatistic(int iteration) => CompletedIterations = iteration;
