@@ -257,17 +257,10 @@ namespace SOSIEL.Processes
         #region Specific logic for tendencies
         protected override object EqualToOrAboveFocalValue(GoalState goalState, object customData)
         {
-            if (goalState.Value >= goalState.FocalValue) return null;
+            if (!IsDecisionRequired(goalState.Goal, goalState.Value, goalState.FocalValue)) return null;
             var data = (SpecificLogicCustomData)customData;
-            var selectedDecisionOptions = data.MatchedDecisionOptions;
-            if (data.MatchedDecisionOptions.Length > 1)
-            {
-                selectedDecisionOptions = data.MatchedDecisionOptions.GroupBy(
-                    r => DistanceToFocalValue(goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
-                        goalState.Value, goalState.FocalValue))
-                    .OrderBy(hg => hg.Key).First().ToArray();
-            }
-            return selectedDecisionOptions.ChooseRandomElement();
+            return SelectBestForFocalValue(data.MatchedDecisionOptions, data.AnticipatedInfluence,
+                goalState.Goal, goalState.Value, goalState.FocalValue).ChooseRandomElement();
         }
 
         protected override object Maximize(GoalState goalState, object customData)
@@ -291,17 +284,10 @@ namespace SOSIEL.Processes
 
         protected override object MaintainAtValue(GoalState goalState, object customData)
         {
-            if (goalState.Value == goalState.FocalValue) return null;
+            if (!IsDecisionRequired(goalState.Goal, goalState.Value, goalState.FocalValue)) return null;
             var data = (SpecificLogicCustomData)customData;
-            var selectedDecisionOptions = data.MatchedDecisionOptions;
-            if (data.MatchedDecisionOptions.Length > 1)
-            {
-                selectedDecisionOptions = data.MatchedDecisionOptions.GroupBy(
-                    r => DistanceToFocalValue(goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
-                        goalState.Value, goalState.FocalValue))
-                  .OrderBy(hg => hg.Key).First().ToArray();
-            }
-            return selectedDecisionOptions.ChooseRandomElement();
+            return SelectBestForFocalValue(data.MatchedDecisionOptions, data.AnticipatedInfluence,
+                goalState.Goal, goalState.Value, goalState.FocalValue).ChooseRandomElement();
         }
         #endregion
     }

@@ -115,21 +115,7 @@ namespace SOSIEL.Processes
 
         protected override object EqualToOrAboveFocalValue(GoalState goalState, object customData)
         {
-            if (goalState.PriorValue < goalState.PriorFocalValue)
-            {
-                var data = (SpecificLogicCustomData)customData;
-                var decisionOptions = (data.MatchedDecisionOptions.Length > 1)
-                    ? data.MatchedDecisionOptions
-                        .GroupBy(r => DistanceToFocalValue(
-                            goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
-                            goalState.PriorValue, goalState.PriorFocalValue))
-                        .OrderBy(hg => hg.Key)
-                        .First()
-                        .ToArray()
-                    : data.MatchedDecisionOptions;
-                goalState.Confidence = decisionOptions.Length > 0
-                    && decisionOptions.Any(r => r != data.ActivatedDecisionOption);
-            }
+            FindBetterForFocalValue(goalState, (SpecificLogicCustomData)customData);
             return null;
         }
 
@@ -167,22 +153,19 @@ namespace SOSIEL.Processes
 
         protected override object MaintainAtValue(GoalState goalState, object customData)
         {
-            if (goalState.PriorValue != goalState.PriorFocalValue)
-            {
-                var data = (SpecificLogicCustomData)customData;
-                var decisionOptions = (data.MatchedDecisionOptions.Length > 1)
-                    ? data.MatchedDecisionOptions
-                        .GroupBy(r => DistanceToFocalValue(
-                            goalState.Goal, data.AnticipatedInfluence[r][goalState.Goal],
-                            goalState.PriorValue, goalState.PriorFocalValue))
-                        .OrderBy(hg => hg.Key)
-                        .First()
-                        .ToArray()
-                    : data.MatchedDecisionOptions;
-                goalState.Confidence = decisionOptions.Length > 0
-                    && decisionOptions.Any(r => r != data.ActivatedDecisionOption);
-            }
+            FindBetterForFocalValue(goalState, (SpecificLogicCustomData)customData);
             return null;
+        }
+
+        /// <summary>
+        /// Applies the rule used in satisficing to the values known in the prior period.
+        /// </summary>
+        private static void FindBetterForFocalValue(GoalState goalState, SpecificLogicCustomData data)
+        {
+            if (!IsDecisionRequired(goalState.Goal, goalState.PriorValue, goalState.PriorFocalValue)) return;
+            goalState.Confidence = SelectBestForFocalValue(data.MatchedDecisionOptions, data.AnticipatedInfluence,
+                goalState.Goal, goalState.PriorValue, goalState.PriorFocalValue)
+                .Any(r => r != data.ActivatedDecisionOption);
         }
 
         #endregion
