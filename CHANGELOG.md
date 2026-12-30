@@ -25,6 +25,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fixed crash in counterfactual thinking after an agent learned a decision option from a neighbour.
 - Fixed crash in social learning when a neighbour no longer has the decision option it activated.
 - Fixed crash in signaling when a collective action has no scope.
+- Fixed crash in satisficing when a signaled collective action replaces a decision option of an agent that is
+  reconsidering its choice.
 - Fixed crash when debug logging is enabled and innovation does not produce a decision option.
 - Fixed crashes when a data set is added after the first iteration, and when a decision option in use on another
   data set is replaced by a signaled collective action.
