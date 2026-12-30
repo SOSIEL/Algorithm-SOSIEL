@@ -14,6 +14,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - (changes results) Goal prioritizing now makes the importance levels of an agent's goals add up to 1. Previously the
   raised importance of goals the agent is not confident about was not normalized, so the total could keep growing.
+- (changes results) Goal prioritizing now starts from the initial importance levels in every iteration. Previously it
+  started from the adjusted levels of the prior iteration, so adjustments built up and were never undone.
 - (changes results) Goals with the tendencies EqualToOrAboveFocalValue and MaintainAtValue now compare the goal values
   decision options are expected to lead to. EqualToOrAboveFocalValue prefers the closest value at or above the focal
   value, or the highest value if none reaches it. MaintainAtValue prefers the closest value. Previously the option with

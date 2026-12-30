@@ -42,7 +42,7 @@ namespace SOSIEL.Tests
         }
 
         [Fact]
-        public void ImportanceLevelsKeepAddingUpToOneOverTime()
+        public void ImportanceStartsFromInitialLevelInEveryIteration()
         {
             var goals = States(GoalTendency.Maximize, 0.5, 0.5);
             var shortfall = 10.0;
@@ -55,8 +55,13 @@ namespace SOSIEL.Tests
                 next.Values.First().Confidence = false;
                 goals = next;
                 new DefaultGoalPrioritizing().Prioritize(goals.Values.First().Agent, goals);
-                Assert.Equal(1, goals.Values.Sum(g => g.AdjustedImportance), 10);
+                Assert.Equal(new[] { 0.6, 0.4 }, goals.Values.Select(g => g.AdjustedImportance), new Tolerance());
             }
+
+            // the agent is confident about both goals again
+            goals = goals.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.CreateForNextIteration());
+            new DefaultGoalPrioritizing().Prioritize(goals.Values.First().Agent, goals);
+            Assert.Equal(new[] { 0.5, 0.5 }, goals.Values.Select(g => g.AdjustedImportance), new Tolerance());
         }
 
         private static GoalState[] Prioritize(GoalTendency tendency, double priorValue, double value,

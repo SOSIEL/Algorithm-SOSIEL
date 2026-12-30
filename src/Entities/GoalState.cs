@@ -101,6 +101,7 @@ namespace SOSIEL.Entities
         /// <summary>
         /// Creates goal state for next iteration.
         /// Current goal value, focal goal value and importance are copied to new instance.
+        /// Adjusted importance is not: goal prioritizing starts from the initial importance in every iteration.
         /// </summary>
         /// <returns></returns>
         public GoalState CreateForNextIteration()
@@ -141,7 +142,7 @@ namespace SOSIEL.Entities
         {
             return new GoalState(
                 goalState.Goal, goalState.Agent, goalState.Value, goalState.FocalValue,
-                goalState.AdjustedImportance, goalState.MinGoalValueStatic, goalState.MaxGoalValueStatic,
+                goalState.Importance, goalState.MinGoalValueStatic, goalState.MaxGoalValueStatic,
                 goalState.MinGoalValueReference, goalState.MaxGoalValueReference
             );
         }
