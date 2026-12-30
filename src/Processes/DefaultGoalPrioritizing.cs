@@ -49,27 +49,18 @@ namespace SOSIEL.Processes
                 var noConfidenceGoals = importantGoals.Where(kvp => kvp.Value.Confidence == false).ToArray();
                 if (noConfidenceGoals.Length > 0 && agent.Archetype.UseImportanceAdjusting)
                 {
-                    var noConfidenceProportions = noConfidenceGoals.Select(kvp => new
+                    var adjustedImportances = goals.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Importance);
+                    noConfidenceGoals.ForEach(kvp =>
                     {
-                        Proportion = kvp.Value.Importance * CalculateRelativeDifference(agent, kvp.Key, kvp.Value),
-                        Goal = kvp.Key
-                    }).ToArray();
+                        adjustedImportances[kvp.Key] *= CalculateRelativeDifference(agent, kvp.Key, kvp.Value);
+                    });
 
-                    var confidenceGoals = goals.Where(kvp => kvp.Value.Confidence).ToArray();
-                    double totalConfidenceUnadjustedProportions = confidenceGoals.Sum(kvp => kvp.Value.Importance);
-                    double totalNoConfidenceAdjustedProportions = noConfidenceProportions.Sum(p => p.Proportion);
-                    var importanceSum = totalConfidenceUnadjustedProportions + totalNoConfidenceAdjustedProportions;
-                    var confidenceProportions = confidenceGoals.Select(kvp => new
+                    // importance levels of all goals add up to 1
+                    var importanceSum = adjustedImportances.Values.Sum();
+                    adjustedImportances.ForEach(kvp =>
                     {
-                        Proportion = kvp.Value.AdjustedImportance / importanceSum,
-                        Goal = kvp.Key
-                    }).ToArray();
-                    Enumerable.Concat(noConfidenceProportions, confidenceProportions)
-                        .ForEach(p =>
-                        {
-                            goals[p.Goal].AdjustedImportance = p.Proportion;
-
-                        });
+                        goals[kvp.Key].AdjustedImportance = kvp.Value / importanceSum;
+                    });
                 }
                 else
                 {

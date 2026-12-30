@@ -82,7 +82,10 @@ namespace SOSIEL.Processes
                 //update anticipated influences of found decision option
                 activatedInPriorIteration.ForEach(r =>
                 {
-                    agent.AnticipationInfluence[r][goal] = anticipatedInfluence;
+                    // the agent could have lost this decision option after it was activated
+                    Dictionary<Goal, double> influence;
+                    if (agent.AnticipationInfluence.TryGetValue(r, out influence))
+                        influence[goal] = anticipatedInfluence;
                 });
 
                 SpecificLogic(goalState);

@@ -149,7 +149,7 @@ namespace SOSIEL.Algorithm
         protected virtual void AfterDeactivation(int iteration) { }
 
         /// <summary>
-        /// Executes after Innovation.
+        /// Executes after Innovation. New decision option is null if innovation did not produce one.
         /// </summary>
         protected virtual void AfterInnovation(IAgent agent, IDataSet dataSet, DecisionOption newDecisionOption)
         {
@@ -274,6 +274,9 @@ namespace SOSIEL.Algorithm
 
                             foreach (var dataSet in GetDataSets(agent, orderedDataSets, notDataSetOriented))
                             {
+                                // there is nothing to learn from if the data set is new for the agent
+                                if (!priorIteration[agent].DecisionOptionHistories.ContainsKey(dataSet)) continue;
+
                                 BeforeCounterfactualThinking(agent, dataSet);
 
                                 foreach (var decisionOptionSet in agent.AssignedDecisionOptions
@@ -311,7 +314,7 @@ namespace SOSIEL.Algorithm
                                             var decisionOption = innovation.Execute(
                                                 agent, iterations.Last, selectedGoal, layer.Key, dataSet, probabilities);
                                             if (_logger.IsDebugEnabled)
-                                                _logger.Debug($"Generated new decision option: {decisionOption.Name}");
+                                                _logger.Debug($"Generated new decision option: {decisionOption?.Name ?? "none"}");
                                             AfterInnovation(agent, dataSet, decisionOption);
                                         }
                                     }

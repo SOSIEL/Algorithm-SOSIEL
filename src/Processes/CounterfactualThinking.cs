@@ -64,13 +64,15 @@ namespace SOSIEL.Processes
         {
             var prevIterationAgentState = iterationNode.Previous.Value[agent];
 
-            var matchedDecisionOptions = prevIterationAgentState.DecisionOptionHistories[site]
-                .Matched.Where(h => h.ParentLayer == layer).ToArray();
+            // nothing to think about if the agent did not manage this site in the prior period
+            DecisionOptionHistory history;
+            if (!prevIterationAgentState.DecisionOptionHistories.TryGetValue(site, out history)) return false;
+
+            var matchedDecisionOptions = history.Matched.Where(h => h.ParentLayer == layer).ToArray();
             if (matchedDecisionOptions.Length < 2) return false;
 
             var goalState = iterationNode.Value[agent].GoalStates[goal];
             goalState.Confidence = false;
-            var history = prevIterationAgentState.DecisionOptionHistories[site];
             var activatedDecisionOption = history.Activated.FirstOrDefault(r => r.ParentLayer == layer);
             
             // First, copy old influences
@@ -113,20 +115,7 @@ namespace SOSIEL.Processes
 
         protected override object EqualToOrAboveFocalValue(GoalState goalState, object customData)
         {
-            if (goalState.PriorValue < goalState.PriorFocalValue)
-            {
-                var dv = goalState.PriorFocalValue - goalState.PriorValue;
-                var data = (SpecificLogicCustomData)customData;
-                var decisionOptions = (data.MatchedDecisionOptions.Length > 1)
-                    ? data.MatchedDecisionOptions
-                        .GroupBy(r => data.AnticipatedInfluence[r][goalState.Goal] - dv)
-                        .OrderBy(hg => hg.Key)
-                        .First()
-                        .ToArray()
-                    : data.MatchedDecisionOptions;
-                goalState.Confidence = decisionOptions.Length > 0
-                    && decisionOptions.Any(r => r != data.ActivatedDecisionOption);
-            }
+            FindBetterForFocalValue(goalState, (SpecificLogicCustomData)customData);
             return null;
         }
 
@@ -164,21 +153,19 @@ namespace SOSIEL.Processes
 
         protected override object MaintainAtValue(GoalState goalState, object customData)
         {
-            if (goalState.PriorValue != goalState.PriorFocalValue)
-            {
-                var data = (SpecificLogicCustomData)customData;
-                var dv = Math.Abs(goalState.PriorFocalValue - goalState.PriorValue);
-                var decisionOptions = (data.MatchedDecisionOptions.Length > 1)
-                    ? data.MatchedDecisionOptions
-                        .GroupBy(r => data.AnticipatedInfluence[r][goalState.Goal] - dv)
-                        .OrderBy(hg => hg.Key)
-                        .First()
-                        .ToArray()
-                    : data.MatchedDecisionOptions;
-                goalState.Confidence = decisionOptions.Length > 0
-                    && decisionOptions.Any(r => r != data.ActivatedDecisionOption);
-            }
+            FindBetterForFocalValue(goalState, (SpecificLogicCustomData)customData);
             return null;
+        }
+
+        /// <summary>
+        /// Applies the rule used in satisficing to the values known in the prior period.
+        /// </summary>
+        private static void FindBetterForFocalValue(GoalState goalState, SpecificLogicCustomData data)
+        {
+            if (!IsDecisionRequired(goalState.Goal, goalState.PriorValue, goalState.PriorFocalValue)) return;
+            goalState.Confidence = SelectBestForFocalValue(data.MatchedDecisionOptions, data.AnticipatedInfluence,
+                goalState.Goal, goalState.PriorValue, goalState.PriorFocalValue)
+                .Any(r => r != data.ActivatedDecisionOption);
         }
 
         #endregion
