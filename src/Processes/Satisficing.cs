@@ -138,8 +138,10 @@ namespace SOSIEL.Processes
             //Debugger.Launch();
             var goal = rankedGoals.First(g => firstDecisionOptionGoals.Contains(g));
             var goalState = currentAgentState.GoalStates[goal];
+            // An agent that reconsiders its choice may have lost some of the options since they were listed:
+            // a collective action signaled by a neighbour can replace an option when the memory is full.
             var matchedDecisionOptions = decisionOptions.Except(decisionOptionHistory.Blocked)
-                .Where(h => h.IsMatch(agent)).ToArray();
+                .Where(h => h.IsMatch(agent) && agent.AssignedDecisionOptions.Contains(h)).ToArray();
 
             // Remember influences of the considered decision options: they are needed in the next
             // iteration, even if the agent acquired an option after the state was saved or loses it.

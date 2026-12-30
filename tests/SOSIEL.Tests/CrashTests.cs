@@ -12,6 +12,7 @@ using SOSIEL.Configuration;
 using SOSIEL.Entities;
 using SOSIEL.Enums;
 using SOSIEL.Processes;
+using SOSIEL.Randoms;
 
 using Xunit;
 
@@ -21,6 +22,46 @@ namespace SOSIEL.Tests
 {
     public class CrashTests
     {
+        // Signaled collective actions replace decision options of agents whose memory is full.
+        [Theory]
+        [InlineData(CognitiveLevel.CL1)]
+        [InlineData(CognitiveLevel.CL2)]
+        [InlineData(CognitiveLevel.CL3)]
+        [InlineData(CognitiveLevel.CL4)]
+        public void AgentsWithCollectiveActionsCompleteAllIterations(CognitiveLevel level)
+        {
+            for (int seed = 0; seed < 20; seed++)
+            {
+                LinearUniformRandom.SetSeed(seed);
+                var random = new Random(seed);
+                var archetype = Archetype(
+                    new[] { Goal("g1", GoalTendency.Maximize, "v"), Goal("g2", GoalTendency.Maximize, "w") },
+                    8, Enumerable.Range(1, 6).Select(i => Option(i * 10, i > 4 ? 3 : 0)).ToArray());
+                var initial = archetype.DecisionOptions.ToArray();
+                var agents = Enumerable.Range(0, 8)
+                    .Select(i => new TestAgent("A" + i, archetype, initial, o => o.Consequent.Value / 10)).ToArray();
+                for (int i = 0; i < agents.Length; i++)
+                {
+                    agents[i].ConnectTo(agents[(i + 1) % agents.Length]);
+                    agents[i].ConnectTo(agents[(i + 2) % agents.Length]);
+                }
+
+                var algorithm = new TestAlgorithm(20, ProcessesConfiguration.GetProcessesConfiguration(level),
+                    archetype, agents, a => State(a, 20, 60, TestAlgorithm.Default));
+                algorithm.BeforeIteration = _ =>
+                {
+                    foreach (var agent in agents)
+                    {
+                        agent["v"] = 20 + random.NextDouble() * 40;
+                        agent["w"] = 20 + random.NextDouble() * 40;
+                    }
+                };
+                algorithm.Run();
+
+                Assert.Equal(20, algorithm.CompletedIterations);
+            }
+        }
+
         // The runs use different random sequences to cover more cases.
         [Theory]
         [InlineData(CognitiveLevel.CL3, 1)]
