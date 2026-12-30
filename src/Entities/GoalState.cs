@@ -39,6 +39,12 @@ namespace SOSIEL.Entities
 
         public AnticipatedDirection AnticipatedDirection { get; set; }
 
+        /// <summary>
+        /// Running average of the results that defines which decision options are good enough,
+        /// or null if there are no results yet.
+        /// </summary>
+        internal double? Aspiration { get; set; }
+
         public double MinGoalValueStatic { get; set; }
 
         public double MaxGoalValueStatic { get; set; }
@@ -96,6 +102,7 @@ namespace SOSIEL.Entities
             MaxGoalValueReference = src.MaxGoalValueReference;
 
             Confidence = src.Confidence;
+            Aspiration = src.Aspiration;
         }
 
         /// <summary>
@@ -144,7 +151,10 @@ namespace SOSIEL.Entities
                 goalState.Goal, goalState.Agent, goalState.Value, goalState.FocalValue,
                 goalState.Importance, goalState.MinGoalValueStatic, goalState.MaxGoalValueStatic,
                 goalState.MinGoalValueReference, goalState.MaxGoalValueReference
-            );
+            )
+            {
+                Aspiration = goalState.Aspiration
+            };
         }
     }
 }

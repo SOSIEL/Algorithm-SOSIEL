@@ -3,6 +3,28 @@
 All notable changes to the SOSIEL Algorithm project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.2.0 - Dec 30 2026
+
+### New features
+
+All of these are optional settings of an agent archetype (AgentArchetype.CognitiveSettings) and are off by default.
+Results of existing models don't change unless a setting is turned on. Programs that use the library have to set them,
+for example from their input files.
+
+- Gradual learning: InfluenceLearningRate blends the latest result of a decision option with earlier experience.
+- Shared credit: ShareCredit divides a result among all decision options that were used for the goal.
+- Exploration: ExplorationProbability makes agents sometimes try another matching decision option.
+- Selective social learning: NeighborsConsulted limits how many neighbors an agent learns from in an iteration.
+  SuccessWeight, SimilarityVariables and UseReliabilityInLearning decide who is preferred. Decision options that the
+  agent already has under another number are not copied.
+- Experience-based cooperation: ExperienceBasedCooperation makes agents less willing to consider a collective action
+  if neighbors did not take part before. ReliabilityRate, ForgivenessRate and MinimumWillingness adjust it.
+  Agents with this setting also recheck the number of participants until nobody withdraws, and decide by their own goals
+  after a neighbor signals a collective action.
+- Accepting good enough: AcceptGoodEnough makes agents take the first good enough decision option instead of the best
+  one. Agents whose last option is still good enough stay confident and don't innovate. AspirationRate adjusts how fast
+  their standard follows results.
+
 ## 3.1.0 - Dec 30 2026
 
 ### New features

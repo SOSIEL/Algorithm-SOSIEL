@@ -60,7 +60,7 @@ namespace SOSIEL.Processes
         /// Checks if the connected agent is in the scope of a collective action.
         /// An action without scope applies to all connected agents.
         /// </summary>
-        private static bool IsInScope(IAgent agent, IAgent connectedAgent, string scope)
+        internal static bool IsInScope(IAgent agent, IAgent connectedAgent, string scope)
         {
             return scope == null
                 || (agent.ContainsVariable(scope)
@@ -138,6 +138,9 @@ namespace SOSIEL.Processes
             //Debugger.Launch();
             var goal = rankedGoals.First(g => firstDecisionOptionGoals.Contains(g));
             var goalState = currentAgentState.GoalStates[goal];
+            if (agent.Archetype.CognitiveSettings.ExperienceBasedCooperation)
+                Cooperation.DecideWillingness(agent, currentAgentState, decisionOptionHistory, decisionOptions);
+
             // An agent that reconsiders its choice may have lost some of the options since they were listed:
             // a collective action signaled by a neighbour can replace an option when the memory is full.
             var matchedDecisionOptions = decisionOptions.Except(decisionOptionHistory.Blocked)
@@ -163,6 +166,19 @@ namespace SOSIEL.Processes
                 case 1: decisionOptionToActivate = matchedDecisionOptions[0]; break;
                 default:
                 {
+                    if (agent.Archetype.CognitiveSettings.ChangesSelection)
+                    {
+                        var currentLayer = decisionOptions.First().ParentLayer;
+                        DecisionOptionHistory priorHistory = null;
+                        priorPeriodAgentState?.DecisionOptionHistories.TryGetValue(dataSet, out priorHistory);
+                        decisionOptionToActivate = OptionSelection.Select(
+                            agent, goalState, matchedDecisionOptions,
+                            priorHistory?.Activated.FirstOrDefault(o => o.ParentLayer == currentLayer),
+                            InfluenceLearning.GetExpectedFromOthers(agent, goal, dataSet, currentLayer,
+                                currentAgentState, priorPeriodAgentState, agent.AnticipationInfluence));
+                        break;
+                    }
+
                     //set anticipated influence before execute specific logic
                     decisionOptionToActivate = (DecisionOption)SpecificLogic(
                         goalState,
@@ -187,6 +203,7 @@ namespace SOSIEL.Processes
 
             if (decisionOptionToActivate != null && decisionOptionToActivate.IsCollectiveAction)
             {
+                decisionOptionHistory.Attempted.Add(decisionOptionToActivate);
                 var signaledAgents = SignalingInterest(agent, decisionOptionToActivate);
                 foreach (var signaledAgent in signaledAgents)
                 {
@@ -199,8 +216,11 @@ namespace SOSIEL.Processes
                         agentHistory.Matched.RemoveAll(h => h.ParentLayer == layer);
                         var decisionOptions1 = signaledAgent.AssignedDecisionOptions
                             .Where(h => h.ParentLayer == layer).ToArray();
+                        // agents with experience-based cooperation decide by their own goals
+                        var signaledAgentGoals = signaledAgent.Archetype.CognitiveSettings.ExperienceBasedCooperation
+                            ? currentIterationNode.Value[signaledAgent].RankedGoals : rankedGoals;
                         ExecutePartI(recursionLevel + 1, signaledAgent, currentIterationNode,
-                            rankedGoals, decisionOptions1, dataSet);
+                            signaledAgentGoals, decisionOptions1, dataSet);
                     }
                 }
             }
@@ -244,6 +264,9 @@ namespace SOSIEL.Processes
                 {
                     decisionOptionHistory.Blocked.Add(selectedDecisionOption);
                     decisionOptionHistory.Activated.Remove(selectedDecisionOption);
+                    // the blocked action was not available, so counterfactual thinking should not consider it
+                    if (agent.Archetype.CognitiveSettings.ExperienceBasedCooperation)
+                        decisionOptionHistory.Matched.RemoveAll(o => o.ParentLayer == layer);
                     ExecutePartI(
                         recursionLevel + 1, agent, currentIterationNode, rankedGoals,
                         decisionOptions, dataSet

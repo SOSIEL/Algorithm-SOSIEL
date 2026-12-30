@@ -29,7 +29,7 @@ namespace SOSIEL.Processes
         /// Cumulative goals keep their value once it is reached, so nothing has to be done.
         /// All other goals start over in every iteration and need a decision even if they were attained.
         /// </summary>
-        protected static bool IsDecisionRequired(Goal goal, double currentValue, double focalValue)
+        internal static bool IsDecisionRequired(Goal goal, double currentValue, double focalValue)
         {
             if (!goal.IsCumulative) return true;
             return goal.Tendency == GoalTendency.EqualToOrAboveFocalValue
@@ -42,7 +42,7 @@ namespace SOSIEL.Processes
         /// they are expected to lead to. EqualToOrAboveFocalValue goals prefer the closest value at or above
         /// the focal value, and if there is none, the highest one. MaintainAtValue goals prefer the closest value.
         /// </summary>
-        protected static DecisionOption[] SelectBestForFocalValue(
+        internal static DecisionOption[] SelectBestForFocalValue(
             DecisionOption[] decisionOptions,
             Dictionary<DecisionOption, Dictionary<Goal, double>> anticipatedInfluences,
             Goal goal, double currentValue, double focalValue)

@@ -69,7 +69,8 @@ namespace SOSIEL.Processes
             if (!prevIterationAgentState.DecisionOptionHistories.TryGetValue(site, out history)) return false;
 
             var matchedDecisionOptions = history.Matched.Where(h => h.ParentLayer == layer).ToArray();
-            if (matchedDecisionOptions.Length < 2) return false;
+            var settings = agent.Archetype.CognitiveSettings;
+            if (matchedDecisionOptions.Length < 2 && !settings.AcceptGoodEnough) return false;
 
             var goalState = iterationNode.Value[agent].GoalStates[goal];
             goalState.Confidence = false;
@@ -99,6 +100,19 @@ namespace SOSIEL.Processes
                 _logger.Debug("  AnticipatedInfluences: "
                     + $"{string.Join(", ", anticipatedInfluences.Select(x => x.Key.Name).OrderBy(x => x))}\n");
             }
+            if (settings.ChangesSelection)
+            {
+                var expectedFromOthers = InfluenceLearning.GetExpectedFromOthers(
+                    agent, goal, site, layer, null, prevIterationAgentState, anticipatedInfluences);
+                goalState.Confidence =
+                    OptionSelection.IsContent(
+                        agent, goalState, anticipatedInfluences, activatedDecisionOption, expectedFromOthers)
+                    || matchedDecisionOptions.Length > 1 && OptionSelection.IsAnotherPreferred(
+                        agent, goalState, matchedDecisionOptions, anticipatedInfluences,
+                        activatedDecisionOption, expectedFromOthers);
+                return goalState.Confidence;
+            }
+
             SpecificLogic(
                 goalState,
                 new SpecificLogicCustomData

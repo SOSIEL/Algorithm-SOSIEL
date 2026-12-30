@@ -140,6 +140,22 @@ namespace SOSIEL.Entities
                 && Name == other.Name);
         }
 
+        /// <summary>
+        /// Checks if the other decision option of the same layer has the same conditions and leads to the same action,
+        /// even if it has another number.
+        /// </summary>
+        internal bool HasSameContent(DecisionOption other)
+        {
+            return ParentLayer == other.ParentLayer
+                && RequiredParticipants == other.RequiredParticipants
+                && Scope == other.Scope
+                && Consequent == other.Consequent
+                && (Consequent.VariableValue ?? "") == (other.Consequent.VariableValue ?? "")
+                && Antecedent.Length == other.Antecedent.Length
+                && Antecedent.All(a => other.Antecedent.Any(b => a == b))
+                && other.Antecedent.All(a => Antecedent.Any(b => a == b));
+        }
+
         public override bool Equals(object obj)
         {
             //check on reference equality first
