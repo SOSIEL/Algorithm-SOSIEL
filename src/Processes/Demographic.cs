@@ -112,7 +112,9 @@ namespace SOSIEL.Processes
 
                 if(firstPartner == null || secondPartner == null) return;
 
-                var newNuclearFamily = Guid.NewGuid().ToString();
+                var familyId = new byte[16];
+                LinearUniformRandom.Instance.NextBytes(familyId);
+                var newNuclearFamily = new Guid(familyId).ToString();
 
                 var extendedFamilies = new List<string> { firstPartner[SosielVariables.NuclearFamily], newNuclearFamily, secondPartner[SosielVariables.NuclearFamily] };
 

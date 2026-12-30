@@ -5,8 +5,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## 3.1.0 - Dec 30 2026
 
+### New features
+
+- Runs can be repeated: LinearUniformRandom.SetSeed sets the seed of all random numbers used by the algorithm.
+  Call it before agents are initialized.
+
 ### Bug fixes
 
+- (changes results) Goal prioritizing now makes the importance levels of an agent's goals add up to 1. Previously the
+  raised importance of goals the agent is not confident about was not normalized, so the total could keep growing.
 - (changes results) Goals with the tendencies EqualToOrAboveFocalValue and MaintainAtValue now compare the goal values
   decision options are expected to lead to. EqualToOrAboveFocalValue prefers the closest value at or above the focal
   value, or the highest value if none reaches it. MaintainAtValue prefers the closest value. Previously the option with

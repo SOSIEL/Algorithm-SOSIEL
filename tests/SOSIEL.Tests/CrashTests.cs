@@ -21,7 +21,7 @@ namespace SOSIEL.Tests
 {
     public class CrashTests
     {
-        // The library has no way to set a random seed, so the network runs are repeated.
+        // The runs use different random sequences to cover more cases.
         [Theory]
         [InlineData(CognitiveLevel.CL3, 1)]
         [InlineData(CognitiveLevel.CL3, 3)]
