@@ -431,10 +431,19 @@ namespace SOSIEL.Tests
             Assert.Equal(new[] { 2, 3 }, LearnFromNeighbors(s => s.NeighborsConsulted = 3, ownValue: 1));
         }
 
+        // host programs and pairing can connect the same agents more than once
+        [Fact]
+        public void NeighborListedTwiceIsConsultedOnce()
+        {
+            Assert.Equal(2, LearnFromNeighbors(
+                s => { s.NeighborsConsulted = 2; s.SuccessWeight = 0.1; }, listTwice: true).Length);
+        }
+
         /// <summary>
         /// Lets an agent learn from three neighbors, who used options 1, 2 and 3, and returns the learned ones.
         /// </summary>
-        private static int[] LearnFromNeighbors(Action<CognitiveSettings> configure, double ownValue = 50)
+        private static int[] LearnFromNeighbors(
+            Action<CognitiveSettings> configure, double ownValue = 50, bool listTwice = false)
         {
             var goal = Goal("g", GoalTendency.Maximize, "v");
             var archetype = Archetype(new[] { goal }, 10,
@@ -452,6 +461,7 @@ namespace SOSIEL.Tests
                 neighbor["kind"] = i == 2 ? "b" : "a";
                 neighbor["v"] = i * 10.0;
                 neighbor.ConnectTo(agent);
+                if (listTwice) agent.ConnectedAgents.Add(neighbor);
                 prior[neighbor] = State(neighbor, 0, 100, TestAlgorithm.Default);
                 prior[neighbor].DecisionOptionHistories[TestAlgorithm.Default].Activated.Add(options[i - 1]);
                 current[neighbor] = State(neighbor, 0, 100, TestAlgorithm.Default);

@@ -22,7 +22,7 @@ namespace SOSIEL.Processes
             var state = iteration[agent];
 
             var candidates = new List<KeyValuePair<IAgent, double>>();
-            foreach (var neighbor in agent.ConnectedAgents.Where(iteration.ContainsKey))
+            foreach (var neighbor in agent.ConnectedAgents.Distinct().Where(iteration.ContainsKey))
             {
                 var weight = GetSimilarity(agent, neighbor, settings.SimilarityVariables);
                 if (settings.UseReliabilityInLearning) weight *= Cooperation.GetReliability(state, neighbor);
