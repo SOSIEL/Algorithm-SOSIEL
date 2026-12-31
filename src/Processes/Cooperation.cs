@@ -35,7 +35,7 @@ namespace SOSIEL.Processes
                 if (history.Considered.Contains(option)) continue;
                 history.Considered.Add(option);
 
-                var reliabilities = agent.ConnectedAgents
+                var reliabilities = agent.ConnectedAgents.Distinct()
                     .Where(n => Satisficing.IsInScope(agent, n, option.Scope))
                     .Select(n => GetReliability(state, n));
                 var willingness = Math.Max(agent.Archetype.CognitiveSettings.MinimumWillingness,
@@ -52,7 +52,7 @@ namespace SOSIEL.Processes
         {
             var settings = agent.Archetype.CognitiveSettings;
             var state = iteration[agent];
-            foreach (var neighbor in agent.ConnectedAgents)
+            foreach (var neighbor in agent.ConnectedAgents.Distinct())
             {
                 AgentState neighborState;
                 if (!iteration.TryGetValue(neighbor, out neighborState)) continue;
